@@ -37,7 +37,9 @@ body{background:radial-gradient(ellipse at center,#1b1819 0%,#060506 70%) fixed;
 .info{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;font-size:clamp(15px,1.9vw,19px);align-items:baseline}
 .info dt{color:var(--gold);font-size:.78em;letter-spacing:.18em;text-align:right}
 .info dd{margin:0}
-.info a{color:var(--cream);text-decoration:none;border-bottom:1px solid rgba(217,183,101,.6)}
+.info a{display:inline-flex;align-items:center;gap:.4em;color:var(--cream);text-decoration:none;padding:.3em .8em .3em .65em;border:1px solid rgba(217,183,101,.55);border-radius:999px;background:rgba(217,183,101,.08);transition:background .2s,box-shadow .2s}
+.info a:hover,.info a:active{background:rgba(217,183,101,.2);box-shadow:0 0 14px rgba(217,183,101,.35)}
+.info a svg{width:1em;height:1em;flex:none;color:var(--gold)}
 .red{color:#e0333f;font-weight:700}
 @media (max-width:640px){
   .card{aspect-ratio:auto;min-height:calc(100vh - 48px);max-height:760px;padding:64px 28px}
@@ -91,7 +93,7 @@ body{background:radial-gradient(ellipse at center,#1b1819 0%,#060506 70%) fixed;
 
   <dl class="info">
     <dt>일시</dt><dd>12월 18일 (금) 오후 6시</dd>
-    <dt>장소</dt><dd><a href="https://naver.me/G65t4uXs" target="_blank" rel="noopener">코트야드</a></dd>
+    <dt>장소</dt><dd><a href="https://naver.me/G65t4uXs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>코트야드 메리어트 수원 수원키친</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg></a></dd>
     <dt>드레스코드</dt><dd>블랙 + <span class="red">레드</span></dd>
   </dl>
 </main>
