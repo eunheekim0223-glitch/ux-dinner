@@ -34,17 +34,20 @@ body{background:radial-gradient(ellipse at center,#1b1819 0%,#060506 70%) fixed;
 .st::after{content:"";position:absolute;inset:-60%;background:radial-gradient(circle,rgba(255,225,150,.55),transparent 60%);z-index:-1}
 @keyframes tw{0%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{opacity:.35;transform:translate(-50%,-50%) scale(.7)}}
 .title span{word-break:keep-all;text-align:center}.l1{font-size:.52em}.l3{font-size:.74em}
-.info{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;font-size:clamp(15px,1.9vw,19px);align-items:baseline}
-.info dt{color:var(--gold);font-size:.78em;letter-spacing:.18em;text-align:right}
-.info dd{margin:0}
+.info{display:grid;grid-template-columns:repeat(3,auto);grid-template-rows:auto auto;grid-auto-flow:column;gap:0;margin-top:8px;font-size:clamp(15px,1.9vw,19px);text-align:center}
+.info dt{color:var(--gold);font-size:.78em;letter-spacing:.18em;padding:0 clamp(18px,2.6vw,32px) 10px calc(clamp(18px,2.6vw,32px) + .18em)}
+.info dd{margin:0;display:flex;align-items:center;justify-content:center;padding:0 clamp(18px,2.6vw,32px)}
+.info dt:not(:first-of-type),.info dd:not(:first-of-type){border-left:1px solid rgba(217,183,101,.3)}
 .info a{display:inline-flex;align-items:center;gap:.4em;color:var(--cream);text-decoration:none;padding:.3em .8em .3em .65em;border:1px solid rgba(217,183,101,.55);border-radius:999px;background:rgba(217,183,101,.08);transition:background .2s,box-shadow .2s}
 .info a:hover,.info a:active{background:rgba(217,183,101,.2);box-shadow:0 0 14px rgba(217,183,101,.35)}
+.info dd{white-space:nowrap}
 .info a svg{width:1em;height:1em;flex:none;color:var(--gold)}
 .red{color:#e0333f;font-weight:700}
 @media (max-width:640px){
   .card{aspect-ratio:auto;min-height:calc(100vh - 48px);max-height:760px;padding:64px 28px}
-  .info{grid-template-columns:1fr;gap:4px;text-align:center}
-  .info dt{text-align:center;margin-top:14px}
+  .info{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row;gap:4px;margin-top:0}
+  .info dt,.info dd{border-left:0!important;padding:0}
+  .info dt{margin-top:14px;padding-left:.18em}
 }
 .crest{position:absolute;left:50%;transform:translateX(-50%);width:clamp(250px,40vw,400px);overflow:visible;color:var(--gold);pointer-events:none}
 .crest.top{top:clamp(22px,3vw,32px)}.crest.bot{bottom:clamp(22px,3vw,32px)}
@@ -94,7 +97,7 @@ body{background:radial-gradient(ellipse at center,#1b1819 0%,#060506 70%) fixed;
   <dl class="info">
     <dt>일시</dt><dd>12월 18일 (금) 오후 6시</dd>
     <dt>장소</dt><dd><a href="https://naver.me/G65t4uXs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>코트야드 메리어트 수원 수원키친</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg></a></dd>
-    <dt>드레스코드</dt><dd>블랙 + <span class="red">레드</span></dd>
+    <dt>드레스코드</dt><dd><span>블랙 + <span class="red">레드</span></span></dd>
   </dl>
 </main>
 </body>
