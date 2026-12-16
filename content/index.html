@@ -42,6 +42,7 @@
         radial-gradient(circle at 85% 18%, rgba(224, 72, 86, 0.1), transparent 40%),
         var(--bg);
       color: var(--text);
+      word-break: keep-all;
       font-family: 'Gowun Batang', serif;
       padding: 24px 14px 64px;
       line-height: 1.55;
@@ -631,6 +632,19 @@
       letter-spacing: 0.18em;
       text-align: center;
       animation: introFade 1.2s 2.8s backwards;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 0.6em;
+    }
+    .intro-meta > span { white-space: nowrap; }
+    @media (max-width: 480px) { .intro-meta .sep { display: none; } }
+    .allin .intro-title .l1 { animation-delay: 0.2s; }
+    .allin .intro-title .l2 { animation-delay: 0.7s; }
+    .allin .intro-meta { animation-delay: 1.4s; }
+    .allin .intro-tap { animation: introFade 1s 2s backwards, introBlink 2.8s 3s ease-in-out infinite; }
+    @media (max-width: 480px) {
+      #dressGrid, #voteGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     }
     .intro-tap {
       color: rgba(246, 234, 208, 0.55);
@@ -697,8 +711,8 @@
     .pyr-row span { width: 16px; text-align: center; }
     .pyr-row.chars span { color: var(--text); font-weight: 700; }
     .pyr-row.chars span.boss { color: var(--gold); }
-    .flip-card.is-flipped .pyr-row,
-    .flip-card.is-flipped .score-big {
+    .flip-card.is-flipped.anim .pyr-row,
+    .flip-card.is-flipped.anim .score-big {
       animation: rowIn 0.35s backwards;
       animation-delay: var(--d, 0s);
     }
@@ -803,8 +817,9 @@
               <h2 class="box-title">1. 블랙+레드 드레스코드 인증</h2>
               <span class="box-sub">오늘의 드레스코드는 블랙 + 레드입니다. 베스트 드레서에게는 작은 선물이 준비되어 있어요.</span>
             </div>
-            <div class="toolbar" id="dressAdmin" style="display: none;">
-              <button class="btn" id="clearServerBtn">전체 사진·투표 삭제</button>
+            <div class="toolbar">
+              <span class="vote-status" id="dressStatus"></span>
+              <button class="btn" id="clearServerBtn" style="display: none;">전체 사진·투표 삭제</button>
             </div>
             <div class="cards-grid" id="dressGrid"></div>
           </div>
@@ -873,8 +888,25 @@
         <span class="l2">야근 대신 회식에</span>
         <span class="l3">초대드립니다</span>
       </h1>
-      <div class="intro-meta">2026.12.18 FRI · DRESS CODE <span class="red-point">블랙 + 레드</span></div>
+      <div class="intro-meta"><span>2026.12.18 FRI</span><span class="sep">·</span><span>DRESS CODE <span class="red-point">블랙 + 레드</span></span></div>
       <div class="intro-tap">TAP TO ENTER</div>
+    </div>
+  </div>
+
+  <div class="intro allin" id="allInSplash" hidden>
+    <div class="intro-frame">
+      <i class="st" style="left:12%;top:22%;--s:14px"></i>
+      <i class="st" style="left:86%;top:18%;--s:18px;animation-delay:.8s"></i>
+      <i class="st" style="left:8%;top:74%;--s:10px;animation-delay:1.6s"></i>
+      <i class="st" style="left:90%;top:70%;--s:12px;animation-delay:.4s"></i>
+      <i class="st" style="left:50%;top:10%;--s:9px;animation-delay:2s"></i>
+      <div class="winner-eyebrow">8 / 8</div>
+      <h2 class="intro-title">
+        <span class="l1">검사기 UX팀</span>
+        <span class="l2">전원 입장 완료</span>
+      </h2>
+      <div class="intro-meta"><span>이제 회식을 시작합니다</span></div>
+      <div class="intro-tap">TAP TO CLOSE</div>
     </div>
   </div>
   <script>
@@ -1042,6 +1074,7 @@
       const fs = await import(`${FIREBASE_SDK}/firebase-firestore.js`);
       const db = fs.getFirestore(initializeApp(FIREBASE_CONFIG));
       const onError = (e) => alert("실시간 서버 연결에 실패했습니다. (" + (e.code || e.message) + ")");
+      let photosLoaded = false;
 
       fs.onSnapshot(fs.collection(db, "photos"), (snap) => {
         const photos = {};
@@ -1049,8 +1082,12 @@
           const src = d.data().photo;
           if (memberIds.has(d.id) && IMG_RE.test(src || "")) photos[d.id] = src;
         });
+        const before = Object.keys(state.photos).length;
         state.photos = photos;
         onChange();
+        // 첫 수신은 제외: 마지막 등록 순간 접속해 있던 사람에게만 축하 화면을 띄운다
+        if (photosLoaded && before < members.length && Object.keys(photos).length === members.length) showAllIn();
+        photosLoaded = true;
       }, onError);
 
       fs.onSnapshot(fs.collection(db, "votes"), (snap) => {
@@ -1073,6 +1110,7 @@
         closeAll: (kind) => fs.setDoc(flipsRef, { [kind]: [] }, { merge: true }),
         setTheme: (key) => fs.setDoc(flipsRef, { currentTheme: key, theme: [] }, { merge: true }),
         drawLucky: (theme, id) => fs.setDoc(flipsRef, { lucky: { [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }, { merge: true }),
+        revealVote: (ids) => fs.setDoc(flipsRef, { voteEvent: { ids, at: Date.now() } }, { merge: true }),
         clearAll: async () => {
           for (const col of ["votes", "photos"]) {
             const snap = await fs.getDocs(fs.collection(db, col));
@@ -1104,6 +1142,7 @@
         flip: async (kind, id, on) => updateFlips({ [kind]: on ? [...new Set([...flips[kind], id])] : flips[kind].filter((x) => x !== id) }),
         closeAll: async (kind) => updateFlips({ [kind]: [] }),
         setTheme: async (key) => updateFlips({ currentTheme: key, theme: [] }),
+        revealVote: async (ids) => updateFlips({ voteEvent: { ids, at: Date.now() } }),
         drawLucky: async (theme, id) => updateFlips({ lucky: { ...(flips.lucky || {}), [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }),
         savePhoto: async (id, photo) => {
           state.photos[id] = photo;
@@ -1190,6 +1229,7 @@
       card.addEventListener("click", () => {
         const doFlip = (force) => {
           const on = card.classList.toggle("is-flipped", force);
+          if (on) markAnim(card);
           on ? flippedSet.add(id) : flippedSet.delete(id);
           storeReady.then((s) => s.flip(kind, id, on));
         };
@@ -1211,15 +1251,30 @@
         renderTheme();
       }
       [["compatGrid", flippedCompat], ["themeGrid", flippedTheme]].forEach(([gridId, set]) => {
-        document.querySelectorAll(`#${gridId} .flip-card`).forEach((c) => c.classList.toggle("is-flipped", set.has(c.dataset.id)));
+        document.querySelectorAll(`#${gridId} .flip-card`).forEach((c) => {
+          const on = set.has(c.dataset.id);
+          if (on && !c.classList.contains("is-flipped")) markAnim(c);
+          c.classList.toggle("is-flipped", on);
+        });
       });
       applyLucky(d);
+      applyVoteReveal(d);
+    }
+
+    // 숫자 등장 애니메이션은 뒤집는 순간에만: 탭 전환·재렌더 때 다시 재생되지 않게 잠시 후 클래스를 뗀다
+    function markAnim(card) {
+      card.classList.add("anim");
+      clearTimeout(card._animT);
+      card._animT = setTimeout(() => card.classList.remove("anim"), 3000);
     }
 
     // 렌더링
     function renderDress() {
       const grid = document.getElementById("dressGrid");
-      document.getElementById("dressAdmin").style.display = me === "kim-eunhee" ? "" : "none";
+      ["clearServerBtn", "luckyDrawBtn", "revealWinnerBtn", "closeCompatAll", "closeThemeAll"].forEach((id) => {
+        document.getElementById(id).style.display = me === "kim-eunhee" ? "" : "none";
+      });
+      document.getElementById("dressStatus").textContent = `입장 ${Object.keys(state.photos).length} / ${members.length}명`;
       grid.replaceChildren();
       members.forEach((m) => {
         const src = state.photos[m.id];
@@ -1459,11 +1514,29 @@
         alert("아직 투표가 없습니다.");
         return;
       }
-      const winners = members.filter((m) => counts[m.id] === max);
+      const ids = members.filter((m) => counts[m.id] === max).map((m) => m.id);
+      storeReady.then((s) => s.revealVote(ids));
+    }
+    let lastVoteAt;
+    function applyVoteReveal(d) {
+      const ev = d.voteEvent;
+      const at = ev ? ev.at : null;
+      const isFirst = lastVoteAt === undefined;
+      if (at === lastVoteAt) return;
+      lastVoteAt = at;
+      const winners = ev ? members.filter((m) => (ev.ids || []).includes(m.id)) : [];
+      if (isFirst || !winners.length || revealing) return;
       spotlightReveal("#voteGrid .member-media-card", winners, winners.length > 1 ? "BEST DRESSER · 공동 1등" : "BEST DRESSER");
     }
 
     // 테마별 행운왕은 서로 겹치지 않게, 같은 테마 재추첨 시에는 그 테마 당첨자만 교체
+    function showAllIn() {
+      const s = document.getElementById("allInSplash");
+      s.hidden = false;
+      playBoom();
+    }
+    document.getElementById("allInSplash").addEventListener("click", (e) => { e.currentTarget.hidden = true; });
+
     let luckyWinners = {};
     let lastLuckyAt;
     function luckyDraw() {
