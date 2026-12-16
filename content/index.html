@@ -496,10 +496,146 @@
       border-top: 1px solid rgba(230, 190, 115, 0.14);
     }
 
-    .vote-count {
+    .vote-status {
       font-size: 13px;
       font-weight: 700;
       color: var(--gold);
+      margin-right: auto;
+    }
+
+    .member-media-card.is-spot {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px var(--red), 0 0 24px rgba(224, 72, 86, 0.55);
+    }
+
+    .winner-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      overflow-y: auto;
+      background: rgba(8, 6, 8, 0.9);
+      animation: fadeIn 0.4s ease;
+    }
+
+    .winner-overlay[hidden] {
+      display: none;
+    }
+
+    .winner-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .winner-eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+    }
+
+    .winner-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .winner-card {
+      width: min(260px, 80vw);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: winnerPop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+
+    .winner-card .dress-photo-box {
+      height: 300px;
+      border: 2px solid var(--red);
+    }
+
+    .winner-name {
+      font-family: 'HL', 'Gowun Batang', serif;
+      font-size: 30px;
+      color: var(--gold);
+    }
+
+    .main-title {
+      font-size: clamp(18px, 2.6vw, 24px);
+      text-align: left;
+      margin: 0;
+      text-wrap: balance;
+    }
+    .pyr {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin: 6px 0 2px;
+    }
+    .pyr-row {
+      display: flex;
+      gap: 5px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pyr-row span { width: 16px; text-align: center; }
+    .pyr-row.chars span { color: var(--text); font-weight: 700; }
+    .pyr-row.chars span.boss { color: var(--gold); }
+    .flip-card.is-flipped .pyr-row,
+    .flip-card.is-flipped .score-big {
+      animation: rowIn 0.35s backwards;
+      animation-delay: var(--d, 0s);
+    }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.9); }
+    }
+    .flip-card.is-spot .flip-face {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px var(--red), 0 0 24px rgba(224, 72, 86, 0.55);
+    }
+    .tarot-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .tarot-card {
+      width: min(150px, 28vw);
+      aspect-ratio: 2 / 3;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      background: repeating-linear-gradient(45deg, #2a1418 0 8px, #1a0d10 8px 16px);
+      color: var(--gold);
+      font-size: 40px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.3s, opacity 0.4s, box-shadow 0.3s;
+      animation: tarotDeal 0.45s backwards;
+    }
+    .tarot-card:hover { transform: translateY(-10px); }
+    .tarot-card.picked {
+      transform: translateY(-16px) scale(1.15);
+      border-color: var(--red);
+      box-shadow: 0 0 28px rgba(224, 72, 86, 0.75);
+    }
+    .tarot-row.done .tarot-card:not(.picked) { opacity: 0.15; }
+    .tarot-row.done .tarot-card { pointer-events: none; }
+    @keyframes tarotDeal {
+      from { transform: translateY(-60px) rotate(-12deg); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    @keyframes winnerPop {
+      from { transform: scale(0.3); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
   </style>
 </head>
@@ -536,18 +672,18 @@
       <section class="page-view" id="mainPage">
         <div class="top-bar">
           <div>
-            <div class="box-title">검사기 UX팀</div>
+            <h1 class="hl-title main-title">검사기 UX팀, 야근 대신 회식에 초대드립니다</h1>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <div id="adminTools" style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn primary" id="reopenOnboardingBtn">온보딩 다시 열기 (사진 찍기)</button>
             <button class="btn" id="resetAllDataBtn">저장 데이터 초기화</button>
           </div>
         </div>
 
         <nav class="flow-nav" aria-label="회식 진행 순서">
-          <button class="flow-btn active" data-stage="stageDress">1. 레드 드레스코드</button>
+          <button class="flow-btn active" data-stage="stageDress">1. 드레스코드</button>
           <button class="flow-btn" data-stage="stageCompat">2. 사장님과 케미 지수</button>
-          <button class="flow-btn" data-stage="stageTheme">3. 내년 테마별 운세</button>
+          <button class="flow-btn" data-stage="stageTheme">3. 2027 테마별 운세</button>
           <button class="flow-btn" data-stage="stageVote">4. 베스트 드레서 투표</button>
         </nav>
 
@@ -555,7 +691,7 @@
         <div class="stage-panel active" id="stageDress">
           <div class="box">
             <div class="box-head">
-              <h2 class="box-title">1. 레드 드레스코드 인증</h2>
+              <h2 class="box-title">1. 블랙+레드 드레스코드 인증</h2>
               <span class="box-sub">오늘의 드레스코드는 블랙 + 레드입니다. 베스트 드레서에게는 작은 선물이 준비되어 있어요.</span>
             </div>
             <div class="cards-grid" id="dressGrid"></div>
@@ -577,20 +713,19 @@
           </div>
         </div>
 
-        <!-- 3단계: 내년 테마별 운세 -->
+        <!-- 3단계: 2027 테마별 운세 -->
         <div class="stage-panel" id="stageTheme">
           <div class="box">
             <div class="box-head">
-              <h2 class="box-title">3. 2027 내년 테마별 운세</h2>
+              <h2 class="box-title">3. 2027 테마별 운세</h2>
               <span class="box-sub">테마를 고른 뒤 카드를 클릭해 2027년 운세를 확인하세요.</span>
             </div>
             <div class="theme-tabs" id="themeTabs">
               <button class="btn theme-btn active" data-theme="money">금전·재물운</button>
               <button class="btn theme-btn" data-theme="health">건강·체력운</button>
-              <button class="btn theme-btn" data-theme="relation">인간관계·케미</button>
-              <button class="btn theme-btn" data-theme="luck">반전·행운운</button>
             </div>
             <div class="toolbar">
+              <button class="btn primary" id="luckyDrawBtn">행운왕 추첨</button>
               <button class="btn" id="flipThemeAll">전체 뒤집기</button>
               <button class="btn" id="closeThemeAll">전체 닫기</button>
             </div>
@@ -605,10 +740,30 @@
               <h2 class="box-title">4. 베스트 드레서 투표</h2>
               <span class="box-sub">등록된 드레스코드/프로필 사진을 보고 베스트 드레서에 투표해 보세요.</span>
             </div>
+            <div class="toolbar">
+              <span class="vote-status" id="voteStatus"></span>
+              <button class="btn primary" id="revealWinnerBtn">1등 발표</button>
+            </div>
             <div class="cards-grid" id="voteGrid"></div>
           </div>
         </div>
       </section>
+    </div>
+  </div>
+
+  <div class="winner-overlay" id="winnerOverlay" hidden>
+    <div class="winner-box">
+      <div class="winner-eyebrow" id="winnerEyebrow">BEST DRESSER</div>
+      <div class="winner-list" id="winnerList"></div>
+      <button class="btn" id="closeWinnerBtn">닫기</button>
+    </div>
+  </div>
+
+  <div class="winner-overlay" id="tarotOverlay" hidden>
+    <div class="winner-box">
+      <div class="winner-eyebrow" id="tarotTitle"></div>
+      <div class="tarot-row" id="tarotRow"></div>
+      <button class="btn" id="closeTarotBtn">취소</button>
     </div>
   </div>
 
@@ -858,7 +1013,7 @@
       center.append(avatar(m), el("div", "card-person", m.name), el("div", "card-hint", hint));
       return [top, center, el("div", "card-bot", "TAP TO REVEAL")];
     }
-    function flipCard(id, flippedSet, back, front) {
+    function flipCard(id, flippedSet, back, front, gate) {
       const card = el("div", "flip-card" + (flippedSet.has(id) ? " is-flipped" : ""));
       const inner = el("div", "flip-inner");
       const b = el("div", "flip-face face-back");
@@ -868,8 +1023,12 @@
       inner.append(b, f);
       card.appendChild(inner);
       card.addEventListener("click", () => {
-        const on = card.classList.toggle("is-flipped");
-        on ? flippedSet.add(id) : flippedSet.delete(id);
+        const doFlip = () => {
+          const on = card.classList.toggle("is-flipped");
+          on ? flippedSet.add(id) : flippedSet.delete(id);
+        };
+        if (gate && !card.classList.contains("is-flipped")) gate(doFlip);
+        else doFlip();
       });
       return card;
     }
@@ -888,12 +1047,37 @@
       });
     }
 
+    // vonvon 이름궁합 결과 링크(#p=)의 획수 단계 그대로
+    const BOSS_NAME = "고광일";
+    const COMPAT_ROWS = {
+      "kang-sinae": [[4,5,7,3,7,5],[9,2,0,0,2],[1,2,0,2],[3,2,2]],
+      "kim-iseul": [[4,7,7,2,7,8],[1,4,9,9,5],[5,3,8,4],[8,1,2]],
+      "lee-seungha": [[4,2,7,4,7,5],[6,9,1,1,2],[5,0,2,3],[5,2,5]],
+      "kim-hayeon": [[4,7,7,5,7,6],[1,4,2,2,3],[5,6,4,5],[1,0,9]],
+      "kim-yejin": [[4,7,7,5,7,6],[1,4,2,2,3],[5,6,4,5],[1,0,9]],
+      "jo-eunsol": [[4,5,7,4,7,9],[9,2,1,1,6],[1,3,2,7],[4,5,9]],
+      "lee-seungyeon": [[4,2,7,4,7,6],[6,9,1,1,3],[5,0,2,4],[5,2,6]],
+      "kim-eunhee": [[4,7,7,4,7,5],[1,4,1,1,2],[5,5,2,3],[0,7,5]],
+    };
     function renderCompat() {
       const grid = document.getElementById("compatGrid");
       grid.replaceChildren();
       members.forEach((m, i) => {
         const body = el("div");
-        body.append(el("div", "reveal-badge", "사장님과 케미 지수"), el("div", "score-big", m.compatScore), el("div", "reveal-desc", m.compatNote));
+        const pyr = el("div", "pyr");
+        const chars = el("div", "pyr-row chars");
+        const mine = [...m.name.replace(/\s.*$/, "")];
+        [...BOSS_NAME].forEach((c, k) => chars.append(el("span", "boss", c), el("span", null, mine[k] || "")));
+        pyr.append(chars);
+        COMPAT_ROWS[m.id].forEach((nums, r) => {
+          const row = el("div", "pyr-row");
+          row.style.setProperty("--d", `${0.5 + r * 0.35}s`);
+          nums.forEach((n) => row.append(el("span", null, String(n))));
+          pyr.append(row);
+        });
+        const score = el("div", "score-big", m.compatScore);
+        score.style.setProperty("--d", `${0.5 + COMPAT_ROWS[m.id].length * 0.35 + 0.2}s`);
+        body.append(el("div", "reveal-badge", "사장님과 이름 궁합"), pyr, score, el("div", "reveal-desc", m.compatNote));
         grid.appendChild(flipCard(m.id, flippedCompat, backFace(m, i, "COMPAT", "카드를 눌러 궁합 확인"), [body, cardFoot(m.name, "COMPAT")]));
       });
     }
@@ -905,15 +1089,14 @@
         const t = m.themes[currentTheme];
         const body = el("div");
         body.append(el("div", "reveal-badge", t.tag), el("div", "reveal-title", t.title), el("div", "reveal-desc", t.line));
-        grid.appendChild(flipCard(m.id, flippedTheme, backFace(m, i, "2027", "카드를 눌러 운세 확인"), [body, cardFoot(m.name, THEME_LABEL[currentTheme])]));
+        grid.appendChild(flipCard(m.id, flippedTheme, backFace(m, i, "2027", "카드를 눌러 운세 확인"), [body, cardFoot(m.name, THEME_LABEL[currentTheme])], (done) => openTarot(m, done)));
       });
     }
 
     function renderVote() {
       const grid = document.getElementById("voteGrid");
       grid.replaceChildren();
-      const counts = {};
-      Object.values(state.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+      document.getElementById("voteStatus").textContent = `투표 참여 ${Object.keys(state.votes).length} / ${members.length}명`;
       const myVote = me ? state.votes[me] : null;
       members.forEach((m) => {
         const card = el("div", "member-media-card");
@@ -921,7 +1104,7 @@
         const mine = myVote === m.id;
         const btn = el("button", "btn" + (mine ? " primary" : ""), mine ? "내 투표 ✓" : "투표하기");
         btn.addEventListener("click", () => castVote(m.id));
-        footer.append(el("span", "vote-count", (counts[m.id] || 0) + "표"), btn);
+        footer.append(btn);
         card.append(
           photoBox("dress-photo-box", state.photos[m.id], "사진 없음"),
           el("div", "card-person", m.name),
@@ -1006,6 +1189,135 @@
         enterBtn.textContent = label;
         syncPreviewsForSelectedUser();
       }
+    });
+
+    // 1등 발표: 카드 하이라이트 순환 + Web Audio 드럼롤 후 우승자 오버레이
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let audioCtx = null;
+    let revealing = false;
+
+    function getAudio() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+    function noiseBurst(ctx, t, dur, vol, type, freq) {
+      const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+    function playDrumRoll(sec) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t0 = ctx.currentTime;
+      for (let t = 0; t < sec; t += 0.045) noiseBurst(ctx, t0 + t, 0.05, 0.12 + 0.4 * (t / sec), "bandpass", 1800);
+    }
+    function playBoom() {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(130, t);
+      osc.frequency.exponentialRampToValueAtTime(40, t + 0.6);
+      gain.gain.setValueAtTime(1, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.8);
+      noiseBurst(ctx, t, 1.2, 0.35, "highpass", 5000);
+    }
+
+    async function spotlightReveal(cardSelector, winners, eyebrow) {
+      revealing = true;
+      playDrumRoll(3);
+      const end = Date.now() + 3000;
+      let i = 0;
+      let delay = 60;
+      while (Date.now() < end) {
+        const cards = [...document.querySelectorAll(cardSelector)];
+        cards.forEach((c, idx) => c.classList.toggle("is-spot", idx === i % cards.length));
+        i++;
+        await sleep(delay);
+        delay = Math.min(delay * 1.06, 320);
+      }
+      document.querySelectorAll(".is-spot").forEach((c) => c.classList.remove("is-spot"));
+      playBoom();
+      document.getElementById("winnerEyebrow").textContent = eyebrow;
+      document.getElementById("winnerList").replaceChildren(...winners.map((m) => {
+        const card = el("div", "winner-card");
+        card.append(photoBox("dress-photo-box", state.photos[m.id], "사진 없음"), el("div", "winner-name", m.name));
+        return card;
+      }));
+      document.getElementById("winnerOverlay").hidden = false;
+      revealing = false;
+    }
+
+    function revealWinner() {
+      if (revealing) return;
+      const counts = {};
+      Object.values(state.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+      const max = Math.max(0, ...Object.values(counts));
+      if (!max) {
+        alert("아직 투표가 없습니다.");
+        return;
+      }
+      const winners = members.filter((m) => counts[m.id] === max);
+      spotlightReveal("#voteGrid .member-media-card", winners, winners.length > 1 ? "BEST DRESSER · 공동 1등" : "BEST DRESSER");
+    }
+
+    // 테마별 행운왕은 서로 겹치지 않게, 같은 테마 재추첨 시에는 그 테마 당첨자만 교체
+    const luckyWinners = {};
+    function luckyDraw() {
+      if (revealing) return;
+      const taken = new Set(Object.entries(luckyWinners).filter(([t]) => t !== currentTheme).map(([, id]) => id));
+      const pool = members.filter((m) => !taken.has(m.id));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      luckyWinners[currentTheme] = pick.id;
+      spotlightReveal("#themeGrid .flip-card", [pick], `2027 ${THEME_LABEL[currentTheme]} 행운왕`);
+    }
+    document.getElementById("luckyDrawBtn").addEventListener("click", luckyDraw);
+
+    // 타로 뽑기: 카드 한 장 고르면 해당 멤버 운세 카드가 뒤집힘
+    const tarotOverlay = document.getElementById("tarotOverlay");
+    const tarotRow = document.getElementById("tarotRow");
+    function openTarot(m, done) {
+      document.getElementById("tarotTitle").textContent = `${m.name}님, 마음이 가는 카드를 한 장 고르세요`;
+      tarotRow.classList.remove("done");
+      tarotRow.replaceChildren(...Array.from({ length: 5 }, (_, i) => {
+        const c = el("div", "tarot-card", "✦");
+        c.style.animationDelay = `${i * 0.08}s`;
+        c.addEventListener("click", async () => {
+          c.classList.add("picked");
+          tarotRow.classList.add("done");
+          await sleep(900);
+          tarotOverlay.hidden = true;
+          done();
+        });
+        return c;
+      }));
+      tarotOverlay.hidden = false;
+    }
+    document.getElementById("closeTarotBtn").addEventListener("click", () => { tarotOverlay.hidden = true; });
+
+    if (location.hash !== "#admin") document.getElementById("adminTools").style.display = "none";
+
+    document.getElementById("revealWinnerBtn").addEventListener("click", revealWinner);
+    document.getElementById("closeWinnerBtn").addEventListener("click", () => {
+      document.getElementById("winnerOverlay").hidden = true;
     });
 
     document.getElementById("reopenOnboardingBtn").addEventListener("click", () => {
