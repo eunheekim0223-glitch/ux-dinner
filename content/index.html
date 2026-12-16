@@ -130,6 +130,11 @@
       color: #ffd6da;
     }
 
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
     /* 온보딩 페이지 */
     .onboarding-box {
       max-width: 540px;
@@ -181,7 +186,7 @@
 
     .step-actions {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 10px;
       flex-wrap: wrap;
     }
@@ -506,7 +511,7 @@
         <div class="eyebrow">UX DINNER ONBOARDING</div>
         <h1 class="hl-title">검사기 UX팀, 야근 대신 회식에 초대드립니다</h1>
         <p class="sub-center">
-          식당 입장 후 본인 이름과 <span class="red-point">레드 드레스코드</span> 프로필 사진을 등록하고 입장해 주세요.
+          식당 입장 후 본인 이름과 <span class="red-point">블랙+레드 드레스코드</span> 프로필 사진을 등록하고 입장해 주세요.
         </p>
 
         <div class="onboarding-box">
@@ -519,11 +524,10 @@
             <input type="file" id="photoInput" accept="image/*" />
           </div>
           <div class="photo-preview" id="photoPreview">
-            <span class="empty-photo">레드 포인트가 보이게 사진을 찍거나 올려주세요</span>
+            <span class="empty-photo">레드 포인트가 보이도록 사진을 찍거나 올려주세요.</span>
           </div>
           <div class="step-actions">
-            <button class="btn" id="skipToMainBtn">바로 입장하기</button>
-            <button class="btn primary" id="enterDinnerBtn">입장 완료 (궁합·운세·투표 보기)</button>
+            <button class="btn primary" id="enterDinnerBtn" disabled>입장하기</button>
           </div>
         </div>
       </section>
@@ -532,8 +536,7 @@
       <section class="page-view" id="mainPage">
         <div class="top-bar">
           <div>
-            <div class="eyebrow" style="text-align: left; margin-bottom: 2px;">COURTYARD SUWON · SUWON KITCHEN</div>
-            <div class="box-title">검사기 UX팀 · <span class="red-point">블랙 + 레드</span></div>
+            <div class="box-title">검사기 UX팀</div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn primary" id="reopenOnboardingBtn">온보딩 다시 열기 (사진 찍기)</button>
@@ -543,7 +546,7 @@
 
         <nav class="flow-nav" aria-label="회식 진행 순서">
           <button class="flow-btn active" data-stage="stageDress">1. 레드 드레스코드</button>
-          <button class="flow-btn" data-stage="stageCompat">2. 사장님과 궁합</button>
+          <button class="flow-btn" data-stage="stageCompat">2. 사장님과 케미 지수</button>
           <button class="flow-btn" data-stage="stageTheme">3. 내년 테마별 운세</button>
           <button class="flow-btn" data-stage="stageVote">4. 베스트 드레서 투표</button>
         </nav>
@@ -553,17 +556,17 @@
           <div class="box">
             <div class="box-head">
               <h2 class="box-title">1. 레드 드레스코드 인증</h2>
-              <span class="box-sub">입장 시 찍어 올린 레드 드레스코드 사진 모음</span>
+              <span class="box-sub">오늘의 드레스코드는 블랙 + 레드입니다. 베스트 드레서에게는 작은 선물이 준비되어 있어요.</span>
             </div>
             <div class="cards-grid" id="dressGrid"></div>
           </div>
         </div>
 
-        <!-- 2단계: 사장님과 이름 궁합 (뒤집어야 점수 공개) -->
+        <!-- 2단계: 사장님과 케미 지수 (뒤집어야 점수 공개) -->
         <div class="stage-panel" id="stageCompat">
           <div class="box">
             <div class="box-head">
-              <h2 class="box-title">2. 사장님과 이름 궁합</h2>
+              <h2 class="box-title">2. 사장님과 케미 지수</h2>
               <span class="box-sub">카드를 뒤집어야 점수가 보입니다. 앞면에는 숫자가 나타나지 않습니다.</span>
             </div>
             <div class="toolbar">
@@ -890,7 +893,7 @@
       grid.replaceChildren();
       members.forEach((m, i) => {
         const body = el("div");
-        body.append(el("div", "reveal-badge", "사장님과 이름 궁합"), el("div", "score-big", m.compatScore), el("div", "reveal-desc", m.compatNote));
+        body.append(el("div", "reveal-badge", "사장님과 케미 지수"), el("div", "score-big", m.compatScore), el("div", "reveal-desc", m.compatNote));
         grid.appendChild(flipCard(m.id, flippedCompat, backFace(m, i, "COMPAT", "카드를 눌러 궁합 확인"), [body, cardFoot(m.name, "COMPAT")]));
       });
     }
@@ -930,7 +933,8 @@
 
     function syncPreviewsForSelectedUser() {
       const src = tempPhotoData || state.photos[userSelect.value];
-      photoPreview.replaceChildren(src ? imgNode(src) : el("span", "empty-photo", "레드 포인트가 보이게 사진을 찍거나 올려주세요"));
+      photoPreview.replaceChildren(src ? imgNode(src) : el("span", "empty-photo", "레드 포인트가 보이도록 사진을 찍거나 올려주세요."));
+      enterBtn.disabled = !(memberIds.has(userSelect.value) && src);
     }
 
     function renderAll() {
@@ -949,9 +953,16 @@
     const userSelect = document.getElementById("userSelect");
     const photoInput = document.getElementById("photoInput");
     const photoPreview = document.getElementById("photoPreview");
+    const enterBtn = document.getElementById("enterDinnerBtn");
 
+    const namePlaceholder = new Option("이름을 선택해 주세요", "", true, true);
+    namePlaceholder.disabled = true;
+    userSelect.appendChild(namePlaceholder);
     members.forEach((m) => userSelect.appendChild(new Option(m.name, m.id)));
-    if (me) userSelect.value = me;
+    if (me) {
+      userSelect.value = me;
+      showPage("mainPage");
+    }
 
     const storeReady = createStore(renderAll).catch((e) => {
       alert("실시간 서버 연결에 실패했습니다. 인터넷 연결을 확인해 주세요.");
@@ -976,9 +987,6 @@
     });
     userSelect.addEventListener("change", syncPreviewsForSelectedUser);
 
-    document.getElementById("skipToMainBtn").addEventListener("click", () => showPage("mainPage"));
-
-    const enterBtn = document.getElementById("enterDinnerBtn");
     enterBtn.addEventListener("click", async () => {
       const id = userSelect.value;
       const label = enterBtn.textContent;
@@ -995,8 +1003,8 @@
       } catch (e) {
         alert("사진 등록에 실패했습니다. 인터넷 연결을 확인해 주세요.");
       } finally {
-        enterBtn.disabled = false;
         enterBtn.textContent = label;
+        syncPreviewsForSelectedUser();
       }
     });
 
@@ -1010,6 +1018,7 @@
       if (!confirm("이 기기에 저장된 내 이름 선택을 초기화할까요?\n(다른 사람의 사진과 투표는 지워지지 않습니다)")) return;
       me = null;
       writeLocal(ME_KEY, null);
+      userSelect.value = "";
       if (!FIREBASE_CONFIG) {
         writeLocal(LOCAL_KEY, null);
         Object.assign(state, { photos: {}, votes: {} });
