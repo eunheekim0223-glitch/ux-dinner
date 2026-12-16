@@ -638,7 +638,6 @@
       column-gap: 0.6em;
     }
     .intro-meta > span { white-space: nowrap; }
-    @media (max-width: 480px) { .intro-meta .sep { display: none; } }
     .allin .intro-title .l1 { animation-delay: 0.2s; }
     .allin .intro-title .l2 { animation-delay: 0.7s; }
     .allin .intro-meta { animation-delay: 1.4s; }
@@ -751,7 +750,7 @@
       box-shadow: 0 0 28px rgba(224, 72, 86, 0.75);
     }
     .tarot-row.done .tarot-card:not(.picked) { opacity: 0.15; }
-    .tarot-row.done .tarot-card { pointer-events: none; }
+    .tarot-row.done .tarot-card, .tarot-row.watch .tarot-card { pointer-events: none; }
     @keyframes tarotDeal {
       from { transform: translateY(-60px) rotate(-12deg); opacity: 0; }
       to { transform: none; opacity: 1; }
@@ -833,7 +832,7 @@
               <span class="box-sub">카드를 뒤집어야 점수가 보입니다. 앞면에는 숫자가 나타나지 않습니다.</span>
             </div>
             <div class="toolbar">
-              <button class="btn" id="closeCompatAll">전체 닫기</button>
+              <button class="btn" id="closeCompatAll">초기화</button>
             </div>
             <div class="cards-grid" id="compatGrid"></div>
           </div>
@@ -852,7 +851,7 @@
             </div>
             <div class="toolbar">
               <button class="btn primary" id="luckyDrawBtn">행운왕 추첨</button>
-              <button class="btn" id="closeThemeAll">전체 닫기</button>
+              <button class="btn" id="closeThemeAll">초기화</button>
             </div>
             <div class="cards-grid" id="themeGrid"></div>
           </div>
@@ -868,6 +867,7 @@
             <div class="toolbar">
               <span class="vote-status" id="voteStatus"></span>
               <button class="btn primary" id="revealWinnerBtn">1등 발표</button>
+              <button class="btn" id="resetVoteBtn">초기화</button>
             </div>
             <div class="cards-grid" id="voteGrid"></div>
           </div>
@@ -888,7 +888,7 @@
         <span class="l2">야근 대신 회식에</span>
         <span class="l3">초대드립니다</span>
       </h1>
-      <div class="intro-meta"><span>2026.12.18 FRI</span><span class="sep">·</span><span>DRESS CODE <span class="red-point">블랙 + 레드</span></span></div>
+      <div class="intro-meta"><span>2026.12.18 FRI</span></div>
       <div class="intro-tap">TAP TO ENTER</div>
     </div>
   </div>
@@ -1111,6 +1111,13 @@
         setTheme: (key) => fs.setDoc(flipsRef, { currentTheme: key, theme: [] }, { merge: true }),
         drawLucky: (theme, id) => fs.setDoc(flipsRef, { lucky: { [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }, { merge: true }),
         revealVote: (ids) => fs.setDoc(flipsRef, { voteEvent: { ids, at: Date.now() } }, { merge: true }),
+        tarot: (ev) => fs.setDoc(flipsRef, { tarotEvent: ev }, { merge: true }),
+        resetTheme: () => fs.setDoc(flipsRef, { theme: [], lucky: fs.deleteField(), luckyEvent: fs.deleteField() }, { merge: true }),
+        resetVotes: async () => {
+          const snap = await fs.getDocs(fs.collection(db, "votes"));
+          await Promise.all(snap.docs.map((d) => fs.deleteDoc(d.ref)));
+          await fs.setDoc(flipsRef, { voteEvent: fs.deleteField() }, { merge: true });
+        },
         clearAll: async () => {
           for (const col of ["votes", "photos"]) {
             const snap = await fs.getDocs(fs.collection(db, col));
@@ -1143,6 +1150,9 @@
         closeAll: async (kind) => updateFlips({ [kind]: [] }),
         setTheme: async (key) => updateFlips({ currentTheme: key, theme: [] }),
         revealVote: async (ids) => updateFlips({ voteEvent: { ids, at: Date.now() } }),
+        tarot: async (ev) => updateFlips({ tarotEvent: ev }),
+        resetTheme: async () => { delete flips.lucky; delete flips.luckyEvent; updateFlips({ theme: [] }); },
+        resetVotes: async () => { state.votes = {}; persist(); delete flips.voteEvent; updateFlips({}); },
         drawLucky: async (theme, id) => updateFlips({ lucky: { ...(flips.lucky || {}), [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }),
         savePhoto: async (id, photo) => {
           state.photos[id] = photo;
@@ -1227,6 +1237,7 @@
       inner.append(b, f);
       card.appendChild(inner);
       card.addEventListener("click", () => {
+        if (me !== id && me !== "kim-eunhee") return;
         const doFlip = (force) => {
           const on = card.classList.toggle("is-flipped", force);
           if (on) markAnim(card);
@@ -1259,6 +1270,7 @@
       });
       applyLucky(d);
       applyVoteReveal(d);
+      applyTarot(d);
     }
 
     // 숫자 등장 애니메이션은 뒤집는 순간에만: 탭 전환·재렌더 때 다시 재생되지 않게 잠시 후 클래스를 뗀다
@@ -1271,7 +1283,7 @@
     // 렌더링
     function renderDress() {
       const grid = document.getElementById("dressGrid");
-      ["clearServerBtn", "luckyDrawBtn", "revealWinnerBtn", "closeCompatAll", "closeThemeAll"].forEach((id) => {
+      ["clearServerBtn", "luckyDrawBtn", "revealWinnerBtn", "closeCompatAll", "closeThemeAll", "resetVoteBtn"].forEach((id) => {
         document.getElementById(id).style.display = me === "kim-eunhee" ? "" : "none";
       });
       document.getElementById("dressStatus").textContent = `입장 ${Object.keys(state.photos).length} / ${members.length}명`;
@@ -1322,6 +1334,7 @@
     }
 
     function renderTheme() {
+      document.getElementById("luckyDrawBtn").textContent = currentTheme === "health" ? "2027 건강운 1등은?" : "2027 만수르가 될 사람은?";
       const grid = document.getElementById("themeGrid");
       grid.replaceChildren();
       members.forEach((m, i) => {
@@ -1563,24 +1576,60 @@
     // 타로 뽑기: 카드 한 장 고르면 해당 멤버 운세 카드가 뒤집힘
     const tarotOverlay = document.getElementById("tarotOverlay");
     const tarotRow = document.getElementById("tarotRow");
-    function openTarot(m, done) {
-      document.getElementById("tarotTitle").textContent = `${m.name}님, 마음이 가는 카드를 한 장 고르세요`;
+    // 뽑는 과정(열기·선택·닫기)을 서버로 보내 모든 화면이 같은 연출을 본다. 고르는 건 연 기기에서만.
+    const TAB_ID = Math.random().toString(36).slice(2);
+    let lastTarotAt, tarotMine = false;
+    const sendTarot = (ev) => storeReady.then((s) => s.tarot({ ...ev, by: TAB_ID, at: Date.now() }));
+    function renderTarot(m, onPick) {
+      document.getElementById("tarotTitle").textContent = onPick
+        ? `${m.name}님, 마음이 가는 카드를 한 장 고르세요`
+        : `${m.name}님이 카드를 고르고 있습니다`;
       tarotRow.classList.remove("done");
+      tarotRow.classList.toggle("watch", !onPick);
       tarotRow.replaceChildren(...Array.from({ length: 5 }, (_, i) => {
         const c = el("div", "tarot-card", "✦");
         c.style.animationDelay = `${i * 0.08}s`;
-        c.addEventListener("click", async () => {
-          c.classList.add("picked");
-          tarotRow.classList.add("done");
-          await sleep(900);
-          tarotOverlay.hidden = true;
-          done();
-        });
+        if (onPick) c.addEventListener("click", () => onPick(i));
         return c;
       }));
       tarotOverlay.hidden = false;
     }
-    document.getElementById("closeTarotBtn").addEventListener("click", () => { tarotOverlay.hidden = true; });
+    async function pickTarot(i) {
+      const c = tarotRow.children[i];
+      if (!c || tarotOverlay.hidden) return;
+      c.classList.add("picked");
+      tarotRow.classList.add("done");
+      await sleep(900);
+      tarotOverlay.hidden = true;
+    }
+    function openTarot(m, done) {
+      tarotMine = true;
+      renderTarot(m, async (i) => {
+        if (tarotRow.classList.contains("done")) return;
+        sendTarot({ id: m.id, phase: "pick", pick: i });
+        await pickTarot(i);
+        tarotMine = false;
+        done();
+      });
+      sendTarot({ id: m.id, phase: "open" });
+    }
+    function applyTarot(d) {
+      const ev = d.tarotEvent;
+      const at = ev ? ev.at : null;
+      const isFirst = lastTarotAt === undefined;
+      if (at === lastTarotAt) return;
+      lastTarotAt = at;
+      if (isFirst || !ev || ev.by === TAB_ID) return;
+      const m = members.find((x) => x.id === ev.id);
+      if (!m) return;
+      if (ev.phase === "open") renderTarot(m);
+      else if (ev.phase === "pick") pickTarot(ev.pick);
+      else tarotOverlay.hidden = true;
+    }
+    document.getElementById("closeTarotBtn").addEventListener("click", () => {
+      tarotOverlay.hidden = true;
+      if (tarotMine) { tarotMine = false; sendTarot({ phase: "close" }); }
+    });
 
     if (location.hash !== "#admin") document.getElementById("adminTools").style.display = "none";
 
@@ -1636,7 +1685,14 @@
     });
 
     document.getElementById("closeCompatAll").addEventListener("click", () => { flippedCompat.clear(); renderCompat(); storeReady.then((s) => s.closeAll("compat")); });
-    document.getElementById("closeThemeAll").addEventListener("click", () => { flippedTheme.clear(); renderTheme(); storeReady.then((s) => s.closeAll("theme")); });
+    document.getElementById("closeThemeAll").addEventListener("click", () => {
+      if (!confirm("운세 카드를 모두 닫고 행운왕 추첨 결과를 지울까요?")) return;
+      flippedTheme.clear(); renderTheme(); storeReady.then((s) => s.resetTheme());
+    });
+    document.getElementById("resetVoteBtn").addEventListener("click", () => {
+      if (!confirm("모든 사람의 투표를 삭제할까요? 되돌릴 수 없습니다.")) return;
+      storeReady.then((s) => s.resetVotes());
+    });
   </script>
 </body>
 </html>
