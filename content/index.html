@@ -139,36 +139,6 @@
       padding: 24px 20px;
     }
 
-    .step-indicator {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .step-pill {
-      flex: 1;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 8px;
-      border: 1px solid rgba(230, 190, 115, 0.2);
-      color: var(--muted);
-    }
-
-    .step-pill.active {
-      border-color: var(--red);
-      background: var(--red-soft);
-      color: #ffd6da;
-    }
-
-    .step-pane {
-      display: none;
-    }
-
-    .step-pane.active {
-      display: block;
-    }
-
     .field {
       margin-bottom: 16px;
     }
@@ -533,50 +503,27 @@
     <div class="frame-inner">
       <!-- 개별 온보딩 페이지 -->
       <section class="page-view active" id="onboardingPage">
-        <div class="eyebrow">UX DINNER ONBOARDING · STEP 1 &amp; 2</div>
+        <div class="eyebrow">UX DINNER ONBOARDING</div>
         <h1 class="hl-title">검사기 UX팀, 야근 대신 회식에 초대드립니다</h1>
         <p class="sub-center">
-          식당 입장 후 <span class="red-point">레드 드레스코드</span> 인증과 본인 프로필 사진을 등록하고 입장해 주세요.
+          식당 입장 후 본인 이름과 <span class="red-point">레드 드레스코드</span> 프로필 사진을 등록하고 입장해 주세요.
         </p>
 
         <div class="onboarding-box">
-          <div class="step-indicator">
-            <div class="step-pill active" id="pillStep1">1. 레드 드레스코드 촬영</div>
-            <div class="step-pill" id="pillStep2">2. 이름 &amp; 프로필 사진 등록</div>
+          <div class="field">
+            <label for="userSelect">본인 이름 선택 (8인)</label>
+            <select id="userSelect"></select>
           </div>
-
-          <!-- 온보딩 1단계: 레드 드레스코드 찍기 -->
-          <div class="step-pane active" id="step1Pane">
-            <div class="field">
-              <label for="dressInput">레드 드레스코드 사진 찍기 / 선택</label>
-              <input type="file" id="dressInput" accept="image/*" capture="environment" />
-            </div>
-            <div class="photo-preview" id="dressPreview">
-              <span class="empty-photo">레드 포인트·의상 사진을 찍거나 올려주세요</span>
-            </div>
-            <div class="step-actions">
-              <button class="btn" id="skipToMainBtn">바로 입장하기</button>
-              <button class="btn primary" id="toStep2Btn">다음: 이름 &amp; 프로필 사진 →</button>
-            </div>
+          <div class="field">
+            <label for="photoInput">내 프로필 사진 찍기 / 선택</label>
+            <input type="file" id="photoInput" accept="image/*" />
           </div>
-
-          <!-- 온보딩 2단계: 이름 선택 & 얼굴/프로필 사진 찍기 -->
-          <div class="step-pane" id="step2Pane">
-            <div class="field">
-              <label for="userSelect">본인 이름 선택 (8인)</label>
-              <select id="userSelect"></select>
-            </div>
-            <div class="field">
-              <label for="profileInput">내 프로필 사진 찍기 / 선택</label>
-              <input type="file" id="profileInput" accept="image/*" capture="user" />
-            </div>
-            <div class="photo-preview" id="profilePreview">
-              <span class="empty-photo">내 프로필 사진을 찍거나 올려주세요</span>
-            </div>
-            <div class="step-actions">
-              <button class="btn" id="backToStep1Btn">← 이전 단계</button>
-              <button class="btn primary" id="enterDinnerBtn">입장 완료 (궁합·운세·투표 보기)</button>
-            </div>
+          <div class="photo-preview" id="photoPreview">
+            <span class="empty-photo">레드 포인트가 보이게 사진을 찍거나 올려주세요</span>
+          </div>
+          <div class="step-actions">
+            <button class="btn" id="skipToMainBtn">바로 입장하기</button>
+            <button class="btn primary" id="enterDinnerBtn">입장 완료 (궁합·운세·투표 보기)</button>
           </div>
         </div>
       </section>
@@ -773,17 +720,16 @@
     };
     const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.2";
     const ME_KEY = "ux_dinner_2027_me";
-    const LOCAL_KEY = "ux_dinner_2027_local_v2";
+    const LOCAL_KEY = "ux_dinner_2027_local_v3";
     const IMG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
     const memberIds = new Set(members.map((m) => m.id));
     const THEME_LABEL = { money: "금전·재물운", health: "건강·체력운", relation: "인간관계·케미", luck: "반전·행운운" };
 
-    const state = { dressPhotos: {}, profilePhotos: {}, votes: {} };
+    const state = { photos: {}, votes: {} };
     const flippedCompat = new Set();
     const flippedTheme = new Set();
     let currentTheme = "money";
-    let tempDressData = null;
-    let tempProfileData = null;
+    let tempPhotoData = null;
 
     function readLocal(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -802,16 +748,12 @@
       const onError = (e) => alert("실시간 서버 연결에 실패했습니다. (" + (e.code || e.message) + ")");
 
       fs.onSnapshot(fs.collection(db, "photos"), (snap) => {
-        const dress = {};
-        const profile = {};
+        const photos = {};
         snap.forEach((d) => {
-          if (!memberIds.has(d.id)) return;
-          const v = d.data();
-          if (IMG_RE.test(v.dress || "")) dress[d.id] = v.dress;
-          if (IMG_RE.test(v.profile || "")) profile[d.id] = v.profile;
+          const src = d.data().photo;
+          if (memberIds.has(d.id) && IMG_RE.test(src || "")) photos[d.id] = src;
         });
-        state.dressPhotos = dress;
-        state.profilePhotos = profile;
+        state.photos = photos;
         onChange();
       }, onError);
 
@@ -826,7 +768,7 @@
       }, onError);
 
       return {
-        savePhotos: (id, fields) => fs.setDoc(fs.doc(db, "photos", id), fields, { merge: true }),
+        savePhoto: (id, photo) => fs.setDoc(fs.doc(db, "photos", id), { photo }),
         vote: (voter, target) => fs.setDoc(fs.doc(db, "votes", voter), { target })
       };
     }
@@ -846,9 +788,8 @@
       };
       setTimeout(onChange);
       return {
-        savePhotos: async (id, fields) => {
-          if (fields.dress) state.dressPhotos[id] = fields.dress;
-          if (fields.profile) state.profilePhotos[id] = fields.profile;
+        savePhoto: async (id, photo) => {
+          state.photos[id] = photo;
           persist();
         },
         vote: async (voter, target) => {
@@ -898,7 +839,7 @@
     }
     function avatar(m) {
       const box = el("div", "avatar-circle");
-      const src = state.profilePhotos[m.id] || state.dressPhotos[m.id];
+      const src = state.photos[m.id];
       box.appendChild(src ? imgNode(src) : el("span", "box-title", m.name.charAt(0)));
       return box;
     }
@@ -935,7 +876,7 @@
       const grid = document.getElementById("dressGrid");
       grid.replaceChildren();
       members.forEach((m) => {
-        const src = state.dressPhotos[m.id];
+        const src = state.photos[m.id];
         const card = el("div", "member-media-card");
         const info = el("div");
         info.append(el("div", "card-person", m.name), el("div", "card-mini-meta", src ? "인증 완료" : "인증 대기 중"));
@@ -979,7 +920,7 @@
         btn.addEventListener("click", () => castVote(m.id));
         footer.append(el("span", "vote-count", (counts[m.id] || 0) + "표"), btn);
         card.append(
-          photoBox("dress-photo-box", state.dressPhotos[m.id] || state.profilePhotos[m.id], "사진 없음"),
+          photoBox("dress-photo-box", state.photos[m.id], "사진 없음"),
           el("div", "card-person", m.name),
           footer
         );
@@ -988,11 +929,8 @@
     }
 
     function syncPreviewsForSelectedUser() {
-      const id = userSelect.value;
-      const dSrc = tempDressData || state.dressPhotos[id];
-      const pSrc = tempProfileData || state.profilePhotos[id];
-      dressPreview.replaceChildren(dSrc ? imgNode(dSrc) : el("span", "empty-photo", "레드 포인트·의상 사진을 찍거나 올려주세요"));
-      profilePreview.replaceChildren(pSrc ? imgNode(pSrc) : el("span", "empty-photo", "내 프로필 사진을 찍거나 올려주세요"));
+      const src = tempPhotoData || state.photos[userSelect.value];
+      photoPreview.replaceChildren(src ? imgNode(src) : el("span", "empty-photo", "레드 포인트가 보이게 사진을 찍거나 올려주세요"));
     }
 
     function renderAll() {
@@ -1008,18 +946,9 @@
       document.querySelectorAll(".page-view").forEach((p) => p.classList.toggle("active", p.id === pageId));
       window.scrollTo(0, 0);
     }
-    function setOnboardingStep(stepNum) {
-      document.getElementById("pillStep1").classList.toggle("active", stepNum === 1);
-      document.getElementById("pillStep2").classList.toggle("active", stepNum === 2);
-      document.getElementById("step1Pane").classList.toggle("active", stepNum === 1);
-      document.getElementById("step2Pane").classList.toggle("active", stepNum === 2);
-    }
-
     const userSelect = document.getElementById("userSelect");
-    const dressInput = document.getElementById("dressInput");
-    const profileInput = document.getElementById("profileInput");
-    const dressPreview = document.getElementById("dressPreview");
-    const profilePreview = document.getElementById("profilePreview");
+    const photoInput = document.getElementById("photoInput");
+    const photoPreview = document.getElementById("photoPreview");
 
     members.forEach((m) => userSelect.appendChild(new Option(m.name, m.id)));
     if (me) userSelect.value = me;
@@ -1031,7 +960,7 @@
 
     async function castVote(targetId) {
       if (!me) {
-        alert("온보딩 2단계에서 본인 이름을 먼저 선택해 주세요.");
+        alert("온보딩에서 본인 이름을 먼저 등록해 주세요.");
         return;
       }
       try {
@@ -1041,37 +970,26 @@
       }
     }
 
-    dressInput.addEventListener("change", () => {
-      const file = dressInput.files[0];
-      if (file) compressImage(file, 720, (url) => { tempDressData = url; syncPreviewsForSelectedUser(); });
-    });
-    profileInput.addEventListener("change", () => {
-      const file = profileInput.files[0];
-      if (file) compressImage(file, 480, (url) => { tempProfileData = url; syncPreviewsForSelectedUser(); });
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files[0];
+      if (file) compressImage(file, 720, (url) => { tempPhotoData = url; syncPreviewsForSelectedUser(); });
     });
     userSelect.addEventListener("change", syncPreviewsForSelectedUser);
 
-    document.getElementById("toStep2Btn").addEventListener("click", () => setOnboardingStep(2));
-    document.getElementById("backToStep1Btn").addEventListener("click", () => setOnboardingStep(1));
     document.getElementById("skipToMainBtn").addEventListener("click", () => showPage("mainPage"));
 
     const enterBtn = document.getElementById("enterDinnerBtn");
     enterBtn.addEventListener("click", async () => {
       const id = userSelect.value;
-      const fields = {};
-      if (tempDressData) fields.dress = tempDressData;
-      if (tempProfileData) fields.profile = tempProfileData;
       const label = enterBtn.textContent;
       enterBtn.disabled = true;
       enterBtn.textContent = "등록 중…";
       try {
-        if (Object.keys(fields).length) await (await storeReady).savePhotos(id, fields);
+        if (tempPhotoData) await (await storeReady).savePhoto(id, tempPhotoData);
         me = id;
         writeLocal(ME_KEY, id);
-        tempDressData = null;
-        tempProfileData = null;
-        dressInput.value = "";
-        profileInput.value = "";
+        tempPhotoData = null;
+        photoInput.value = "";
         renderAll();
         showPage("mainPage");
       } catch (e) {
@@ -1084,7 +1002,6 @@
 
     document.getElementById("reopenOnboardingBtn").addEventListener("click", () => {
       if (me) userSelect.value = me;
-      setOnboardingStep(1);
       syncPreviewsForSelectedUser();
       showPage("onboardingPage");
     });
@@ -1095,7 +1012,7 @@
       writeLocal(ME_KEY, null);
       if (!FIREBASE_CONFIG) {
         writeLocal(LOCAL_KEY, null);
-        Object.assign(state, { dressPhotos: {}, profilePhotos: {}, votes: {} });
+        Object.assign(state, { photos: {}, votes: {} });
       }
       renderAll();
     });
