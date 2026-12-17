@@ -813,6 +813,9 @@
     .open-gate .intro-title { font-size: clamp(13px, 1.3vw, 15px); }
     .open-gate .intro-title .l1 { font-size: 1em; letter-spacing: 0.08em; animation-delay: 0.2s; }
     .open-gate .intro-meta { animation-delay: 1.2s; }
+    .gate-map { display: inline-flex; align-items: center; gap: 0.4em; margin-top: 6px; font-size: 12.5px; color: #f6ead0; text-decoration: none; white-space: nowrap; padding: 0.35em 0.85em 0.35em 0.7em; border: 1px solid rgba(217, 183, 101, 0.55); border-radius: 999px; background: rgba(217, 183, 101, 0.08); transition: background 0.2s, box-shadow 0.2s; animation: introFade 1s 1s backwards; position: relative; z-index: 1; }
+    .gate-map:hover, .gate-map:active { background: rgba(217, 183, 101, 0.2); box-shadow: 0 0 14px rgba(217, 183, 101, 0.35); }
+    .gate-map svg { width: 1em; height: 1em; flex: none; color: #d9b765; }
 
     .open-gate .gate-time {
       font-family: 'Gowun Batang', serif;
@@ -839,6 +842,7 @@
       <i class="st" style="left:90%;top:70%;--s:12px;animation-delay:.4s"></i>
       <h1 class="intro-title"><span class="l1">Opens Dec 18, 6 PM</span></h1>
       <div class="gate-time" id="gateTime">00:00:00</div>
+      <a class="gate-map" href="https://naver.me/G65t4uXs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>코트야드 메리어트 수원 수원키친</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg></a>
     </div>
   </div>
   <script>
