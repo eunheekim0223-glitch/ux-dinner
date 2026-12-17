@@ -653,6 +653,44 @@
     @media (max-width: 480px) {
       #dressGrid, #voteGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     }
+    .order { z-index: 59; }
+    .order .intro-title { font-size: clamp(52px, 9vw, 80px); }
+    .order .intro-title .l1 { animation-delay: 0.1s; }
+    .order-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 16px;
+      width: min(440px, 100%);
+    }
+    .order-list li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      animation: introFade 0.8s backwards;
+    }
+    .order-list li:nth-child(1) { animation-delay: 0.5s; }
+    .order-list li:nth-child(2) { animation-delay: 0.8s; }
+    .order-list li:nth-child(3) { animation-delay: 1.1s; }
+    .order-list li:nth-child(4) { animation-delay: 1.4s; }
+    .order-list b {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #d9b765;
+      color: #f6dc9a;
+      font-family: 'Gowun Batang', serif;
+      font-size: 13px;
+    }
+    .order-list div { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+    .order-list strong { color: #f6ead0; font-size: 16px; font-weight: 700; word-break: keep-all; }
+    .order-list em { color: rgba(246, 234, 208, 0.6); font-size: 13px; font-style: normal; word-break: keep-all; }
+    .order .intro-tap { animation: introFade 1s 1.9s backwards, introBlink 2.8s 2.9s ease-in-out infinite; }
     .intro-tap {
       color: rgba(246, 234, 208, 0.55);
       font-size: 12px;
@@ -767,59 +805,71 @@
       from { transform: scale(0.3); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
-    .open-gate {
-      position: fixed;
-      inset: 0;
+    .open-gate.intro {
       z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 16px;
-      background: var(--bg);
+      cursor: default;
     }
 
-    .open-gate[hidden] {
-      display: none;
-    }
+    .open-gate .intro-title { font-size: clamp(44px, 8vw, 80px); }
+    .open-gate .intro-title .l1 { font-size: 0.62em; animation-delay: 0.2s; }
+    .open-gate .intro-meta { animation-delay: 1.2s; }
 
     .open-gate .gate-time {
       font-family: 'Gowun Batang', serif;
-      font-size: clamp(40px, 12vw, 72px);
+      font-size: clamp(44px, 12vw, 76px);
       font-weight: 700;
-      color: var(--gold);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.04em;
+      line-height: 1.1;
+      background: linear-gradient(176deg, #fffaf0 0%, #f6dc9a 24%, #c8963f 46%, #fff0c0 58%, #dcae58 74%, #8f6528 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(255, 200, 110, 0.35));
+      animation: introFade 1.2s 0.6s backwards;
     }
   </style>
 </head>
 <body>
-  <div class="open-gate" id="openGate" hidden>
-    <div class="eyebrow">UX DINNER</div>
-    <h1 class="hl-title">12/18(금) 오후 6시 오픈</h1>
-    <div class="gate-time" id="gateTime">00:00:00</div>
+  <div class="intro open-gate" id="openGate" hidden>
+    <div class="intro-frame">
+      <i class="st" style="left:12%;top:22%;--s:14px"></i>
+      <i class="st" style="left:86%;top:18%;--s:18px;animation-delay:.8s"></i>
+      <i class="st" style="left:8%;top:74%;--s:10px;animation-delay:1.6s"></i>
+      <i class="st" style="left:90%;top:70%;--s:12px;animation-delay:.4s"></i>
+      <h1 class="intro-title"><span class="l1">만찬이 준비 중입니다</span></h1>
+      <div class="gate-time" id="gateTime">00:00:00</div>
+      <div class="intro-meta"><span>OPENS DEC 18, 6 PM</span></div>
+    </div>
   </div>
   <script>
-    (function () {
+    // 6시 전에는 첫 화면 탭 후 카운트다운을 보여주고, 0이 되면 이벤트 순서 화면으로 넘어간다
+    window.dinnerGate = (function () {
       const OPEN_AT = new Date("2026-12-18T18:00:00+09:00").getTime();
-      if (new URLSearchParams(location.search).has("preview")) return;
+      const preview = new URLSearchParams(location.search).has("preview");
       const gate = document.getElementById("openGate");
       const out = document.getElementById("gateTime");
       const pad = (n) => String(n).padStart(2, "0");
-      function tick() {
-        const left = OPEN_AT - Date.now();
-        if (left <= 0) {
-          gate.hidden = true;
-          clearInterval(timer);
-          return;
-        }
-        const s = Math.floor(left / 1000);
-        out.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
-        gate.hidden = false;
-      }
-      const timer = setInterval(tick, 1000);
-      tick();
+      const isLocked = () => !preview && Date.now() < OPEN_AT;
+      return {
+        isLocked,
+        show(onOpen) {
+          const tick = () => {
+            const left = OPEN_AT - Date.now();
+            if (left <= 0) {
+              clearInterval(timer);
+              gate.hidden = true;
+              onOpen();
+              return;
+            }
+            const s = Math.floor(left / 1000);
+            out.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+          };
+          const timer = setInterval(tick, 1000);
+          tick();
+          gate.hidden = false;
+        },
+      };
     })();
   </script>
   <div class="frame-outer">
@@ -969,15 +1019,38 @@
       <div class="intro-tap">TAP TO CLOSE</div>
     </div>
   </div>
+  <div class="intro order" id="orderSplash" hidden>
+    <div class="intro-frame">
+      <i class="st" style="left:12%;top:22%;--s:14px"></i>
+      <i class="st" style="left:86%;top:18%;--s:18px;animation-delay:.8s"></i>
+      <i class="st" style="left:8%;top:74%;--s:10px;animation-delay:1.6s"></i>
+      <i class="st" style="left:90%;top:70%;--s:12px;animation-delay:.4s"></i>
+      <h2 class="intro-title"><span class="l1">이벤트 순서</span></h2>
+      <ol class="order-list">
+        <li><b>1</b><div><strong>온보딩 &amp; 레드 드레스코드 인증</strong><em>입장 시 레드 포인트 촬영 + 이름·프로필 등록</em></div></li>
+        <li><b>2</b><div><strong>사장님과 이름 궁합</strong></div></li>
+        <li><b>3</b><div><strong>2027 내년 테마별 운세</strong><em>금전 / 건강</em></div></li>
+        <li><b>4</b><div><strong>베스트 드레서 투표</strong><em>사진 보고 투표 및 마무리</em></div></li>
+      </ol>
+      <div class="intro-tap">TAP TO ENTER</div>
+    </div>
+  </div>
   <script>
     (() => {
-      const intro = document.getElementById("introSplash");
-      const end = () => {
-        if (intro.classList.contains("out")) return;
-        intro.classList.add("out");
-        setTimeout(() => { intro.hidden = true; }, 900);
+      const fadeOut = (el, next) => {
+        if (el.classList.contains("out")) return;
+        el.classList.add("out");
+        setTimeout(() => { el.hidden = true; if (next) next(); }, 900);
       };
-      intro.addEventListener("click", end);
+      const intro = document.getElementById("introSplash");
+      const order = document.getElementById("orderSplash");
+      const showOrder = () => { order.hidden = false; };
+      intro.addEventListener("click", () => {
+        if (window.dinnerGate.isLocked()) window.dinnerGate.show(showOrder);
+        else showOrder();
+        fadeOut(intro);
+      });
+      order.addEventListener("click", () => fadeOut(order));
     })();
   </script>
 
