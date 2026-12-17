@@ -767,9 +767,61 @@
       from { transform: scale(0.3); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
+    .open-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px;
+      background: var(--bg);
+    }
+
+    .open-gate[hidden] {
+      display: none;
+    }
+
+    .open-gate .gate-time {
+      font-family: 'Gowun Batang', serif;
+      font-size: clamp(40px, 12vw, 72px);
+      font-weight: 700;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
   </style>
 </head>
 <body>
+  <div class="open-gate" id="openGate" hidden>
+    <div class="eyebrow">UX DINNER</div>
+    <h1 class="hl-title">12/18(금) 오후 6시 오픈</h1>
+    <div class="gate-time" id="gateTime">00:00:00</div>
+  </div>
+  <script>
+    (function () {
+      const OPEN_AT = new Date("2026-12-18T18:00:00+09:00").getTime();
+      if (new URLSearchParams(location.search).has("preview")) return;
+      const gate = document.getElementById("openGate");
+      const out = document.getElementById("gateTime");
+      const pad = (n) => String(n).padStart(2, "0");
+      function tick() {
+        const left = OPEN_AT - Date.now();
+        if (left <= 0) {
+          gate.hidden = true;
+          clearInterval(timer);
+          return;
+        }
+        const s = Math.floor(left / 1000);
+        out.textContent = pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+        gate.hidden = false;
+      }
+      const timer = setInterval(tick, 1000);
+      tick();
+    })();
+  </script>
   <div class="frame-outer">
     <div class="frame-inner">
       <!-- 개별 온보딩 페이지 -->
