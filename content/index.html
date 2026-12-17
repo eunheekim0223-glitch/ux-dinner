@@ -229,6 +229,14 @@
       cursor: pointer;
     }
 
+    .flow-nav.locked .flow-btn {
+      cursor: default;
+    }
+
+    .flow-nav.locked .flow-btn:not(.active) {
+      opacity: 0.45;
+    }
+
     .flow-btn.active {
       background: var(--gold-soft);
       border-color: var(--gold);
@@ -1112,6 +1120,7 @@
         drawLucky: (theme, id) => fs.setDoc(flipsRef, { lucky: { [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }, { merge: true }),
         revealVote: (ids) => fs.setDoc(flipsRef, { voteEvent: { ids, at: Date.now() } }, { merge: true }),
         tarot: (ev) => fs.setDoc(flipsRef, { tarotEvent: ev }, { merge: true }),
+        setStage: (stage) => fs.setDoc(flipsRef, { stage }, { merge: true }),
         resetTheme: () => fs.setDoc(flipsRef, { theme: [], lucky: fs.deleteField(), luckyEvent: fs.deleteField() }, { merge: true }),
         resetVotes: async () => {
           const snap = await fs.getDocs(fs.collection(db, "votes"));
@@ -1151,6 +1160,7 @@
         setTheme: async (key) => updateFlips({ currentTheme: key, theme: [] }),
         revealVote: async (ids) => updateFlips({ voteEvent: { ids, at: Date.now() } }),
         tarot: async (ev) => updateFlips({ tarotEvent: ev }),
+        setStage: async (stage) => updateFlips({ stage }),
         resetTheme: async () => { delete flips.lucky; delete flips.luckyEvent; updateFlips({ theme: [] }); },
         resetVotes: async () => { state.votes = {}; persist(); delete flips.voteEvent; updateFlips({}); },
         drawLucky: async (theme, id) => updateFlips({ lucky: { ...(flips.lucky || {}), [theme]: id }, luckyEvent: { theme, id, at: Date.now() } }),
@@ -1255,6 +1265,7 @@
       const fill = (set, arr) => { set.clear(); (arr || []).forEach((id) => memberIds.has(id) && set.add(id)); };
       fill(flippedCompat, d.compat);
       fill(flippedTheme, d.theme);
+      showStage(d.stage);
       const theme = d.currentTheme === "health" ? "health" : "money";
       if (theme !== currentTheme) {
         currentTheme = theme;
@@ -1385,6 +1396,17 @@
       document.querySelectorAll(".page-view").forEach((p) => p.classList.toggle("active", p.id === pageId));
       window.scrollTo(0, 0);
     }
+    // 단계는 진행자(김은희)만 넘기고, 나머지 화면은 서버에 저장된 단계를 따라간다
+    const STAGE_HOST = "kim-eunhee";
+    const STAGES = ["stageDress", "stageCompat", "stageTheme", "stageVote"];
+    function showStage(stage) {
+      if (!STAGES.includes(stage)) stage = STAGES[0];
+      document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b.dataset.stage === stage));
+      document.querySelectorAll(".stage-panel").forEach((p) => p.classList.toggle("active", p.id === stage));
+    }
+    function updateStageLock() {
+      document.querySelector(".flow-nav").classList.toggle("locked", me !== STAGE_HOST);
+    }
     const userSelect = document.getElementById("userSelect");
     const photoInput = document.getElementById("photoInput");
     const photoPreview = document.getElementById("photoPreview");
@@ -1398,6 +1420,7 @@
       userSelect.value = me;
       showPage("mainPage");
     }
+    updateStageLock();
 
     const storeReady = createStore(renderAll).catch((e) => {
       alert("실시간 서버 연결에 실패했습니다. 인터넷 연결을 확인해 주세요.");
@@ -1431,6 +1454,7 @@
         if (tempPhotoData) await (await storeReady).savePhoto(id, tempPhotoData);
         me = id;
         writeLocal(ME_KEY, id);
+        updateStageLock();
         tempPhotoData = null;
         photoInput.value = "";
         renderAll();
@@ -1669,8 +1693,9 @@
 
     document.querySelectorAll(".flow-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".stage-panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.stage));
+        if (me !== STAGE_HOST) return;
+        showStage(btn.dataset.stage);
+        storeReady.then((s) => s.setStage(btn.dataset.stage));
       });
     });
 
